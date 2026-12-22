@@ -1,0 +1,38 @@
+# 줄바꿈과 바이너리 규칙 (1.7.2, RP-04)
+# 저장소에는 LF 로 넣고 꺼낼 때도 LF 다. Windows 러너나 PC 의 core.autocrlf 설정과 상관없이 같은 바이트로 패키징한다.
+* text=auto eol=lf
+
+# cmd.exe 는 LF 만 있는 배치 파일의 레이블과 CP949 한글 줄을 잘못 읽는다: 꺼낼 때 CRLF.
+# start-windows.bat 은 CP949(메모장 ANSI) 인코딩이다. git 은 줄바꿈만 바꾸고 인코딩은 건드리지 않는다.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Windows PowerShell 5.1 은 BOM 없는 .ps1 을 ANSI 코드 페이지로 읽어 한글이 깨진다. 그래서 upgrade.ps1 은 파일 첫머리에
+# UTF-8 BOM 을 둔다(git 은 BOM 을 지우지 않는다. 고칠 때 BOM 을 남길 것). 줄바꿈은 지금처럼 LF(5.1 도 그대로 읽는다).
+*.ps1 text eol=lf
+
+# 셸 스크립트, systemd 유닛은 CR 이 섞이면 Linux 에서 실행되지 않는다
+*.sh text eol=lf
+*.service text eol=lf
+
+# 바이너리: 줄바꿈 변환, 글자 비교, 병합을 하지 않는다
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.doc binary
+*.docx binary
+*.xls binary
+*.xlsx binary
+*.pptx binary
+*.hwp binary
+*.hwpx binary
+*.zip binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.db binary

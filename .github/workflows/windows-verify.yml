@@ -1,0 +1,182 @@
+# 실제 Windows 에서 하는 확인. 손으로 실행하거나(Actions 화면의 Run workflow) verify/ 로 시작하는 브랜치에 올릴 때만 돈다.
+# 평소의 ci.yml, release.yml 과 따로이며 아무것도 배포하지 않는다(권한은 읽기만, 비밀값 없음). 설명은 packaging/README.md.
+# - checks:  타입 검사, 서버 시험 전체, 업그레이드 스크립트 시험을 Windows PowerShell 5.1 로
+# - package: 배포 zip 을 만들어 기동 시험(PowerShell 7, 5.1), 진짜 WinSW 서비스로 1.7.1 에서 올리고 되돌리기, start-windows.bat
+# - e2e:     운영 서버와 새 데모 자료로 Playwright 전체를 Edge, Chrome 에서 한 번씩(러너에 설치된 브라우저). 연도를 하나 더 만드는
+#            시험은 파일마다 새 자료로 따로 돌리고, 돌리지 않은 시험이 있으면 실패로 끝낸다
+name: windows-verify
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['verify/**']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22 # 배포 목표 LTS
+          cache: npm
+
+      - name: Korean time zone # 병원 PC 처럼
+        run: tzutil /s "Korea Standard Time"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck (server + web)
+        run: npm run typecheck
+
+      - name: Server tests
+        if: ${{ !cancelled() }}
+        run: npm test -w server
+
+      - name: upgrade.ps1 tests (Windows PowerShell 5.1)
+        if: ${{ !cancelled() }}
+        env:
+          QAE_PS1_RUN: '1'
+        working-directory: server
+        run: npx vitest run src/packaging-upgrade-ps1-run.test.ts
+
+  package:
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Korean time zone
+        run: tzutil /s "Korea Standard Time"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build web
+        run: npm run build -w web
+
+      - name: Package release zip
+        id: zip
+        shell: pwsh
+        run: |
+          npm run release -w server
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "path=$((Get-ChildItem -Path dist -Filter *.zip | Select-Object -First 1).FullName)" | Add-Content -LiteralPath $env:GITHUB_OUTPUT
+
+      - name: Upload zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-zip
+          path: dist/*.zip
+          if-no-files-found: error
+          retention-days: 14
+
+      # 아래 네 가지는 서로 기다리지 않는다: 하나가 실패해도 나머지를 끝까지 돌려 한 번에 다 본다
+      - name: Smoke test (PowerShell 7)
+        if: ${{ !cancelled() && steps.zip.outcome == 'success' }}
+        shell: pwsh
+        timeout-minutes: 10
+        env:
+          ZIP: ${{ steps.zip.outputs.path }}
+        run: |
+          pwsh -NoProfile -ExecutionPolicy Bypass -File packaging/ci/smoke-release.ps1 -Zip $env:ZIP -Parent $env:RUNNER_TEMP -Port 18080
+          exit $LASTEXITCODE
+
+      - name: Smoke test (Windows PowerShell 5.1)
+        if: ${{ !cancelled() && steps.zip.outcome == 'success' }}
+        shell: powershell
+        timeout-minutes: 10
+        env:
+          ZIP: ${{ steps.zip.outputs.path }}
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File packaging/ci/smoke-release.ps1 -Zip $env:ZIP -Parent $env:RUNNER_TEMP -Port 18081
+          exit $LASTEXITCODE
+
+      - name: Service upgrade and rollback (real WinSW, published 1.7.1)
+        if: ${{ !cancelled() && steps.zip.outcome == 'success' }}
+        shell: powershell
+        timeout-minutes: 50
+        env:
+          ZIP: ${{ steps.zip.outputs.path }}
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File packaging/ci/service-test.ps1 -Zip $env:ZIP -Parent $env:RUNNER_TEMP -LogDir verify-logs/service
+          exit $LASTEXITCODE
+
+      - name: start-windows.bat
+        if: ${{ !cancelled() && steps.zip.outcome == 'success' }}
+        shell: powershell
+        timeout-minutes: 15
+        env:
+          ZIP: ${{ steps.zip.outputs.path }}
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File packaging/ci/start-bat-test.ps1 -Zip $env:ZIP -Parent $env:RUNNER_TEMP -LogDir verify-logs/start-bat
+          exit $LASTEXITCODE
+
+      - name: Upload logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-logs
+          path: verify-logs
+          if-no-files-found: warn
+          retention-days: 14
+
+  e2e:
+    strategy:
+      fail-fast: false
+      matrix:
+        channel: [msedge, chrome]
+    runs-on: windows-2022
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Korean time zone
+        run: tzutil /s "Korea Standard Time"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build web
+        run: npm run build -w web
+
+      - name: Playwright e2e
+        shell: powershell
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File packaging/ci/e2e-test.ps1 -Channel ${{ matrix.channel }} -LogDir verify-logs/e2e
+          exit $LASTEXITCODE
+
+      - name: Upload report, screenshots, server logs
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-${{ matrix.channel }}
+          path: verify-logs/e2e
+          if-no-files-found: warn
+          retention-days: 14

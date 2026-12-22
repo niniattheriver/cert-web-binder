@@ -1,0 +1,102 @@
+인증 근거자료 웹 바인더 (Cert Web Binder)
+Copyright (c) 2026 인증 근거자료 웹 바인더 기여자
+
+이 제품은 MIT License(LICENSE 파일)로 배포됩니다.
+아래는 이 소프트웨어가 사용하는 서드파티 구성요소와 그 라이선스입니다.
+배포물(zip)에 들어가는 npm 패키지는 허용 목록(MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, 0BSD, Unlicense,
+Zlib, BlueOak-1.0.0)의 라이선스를 따르고, 글꼴은 SIL OFL 1.1 또는 BSD-3-Clause 입니다. 릴리스 스크립트
+(packaging/release.mjs)가 빌드할 때마다 이를 검사하고, 따로 돌려 볼 수도 있습니다(node packaging/check-licenses.mjs).
+여러 라이선스 가운데 고를 수 있는 패키지는 허용 목록의 라이선스로 씁니다(예: jszip 은 "MIT OR GPL-3.0-or-later"
+가운데 MIT). 네이티브 파일에 함께 묶인 것은 아래
+"@napi-rs/canvas 네이티브 파일에 묶인 구성요소" 절에 밝힙니다.
+copyleft(GPL/LGPL/AGPL) 또는 상용 라이선스로만 쓸 수 있는 의존성은 포함하지 않습니다.
+(설계서 §1 의존성 정책: 금지 목록 xlsx/PyMuPDF/CKEditor5 등 미사용.)
+
+───────────────────────────────────────────────────────────────────────────
+런타임 의존성 (server)
+───────────────────────────────────────────────────────────────────────────
+  bcryptjs                       3.x     BSD-3-Clause   비밀번호 해시
+  better-sqlite3                 12.x    MIT            SQLite 드라이버(동기)
+  exceljs                        4.x     MIT            엑셀(.xlsx) 생성과 읽기
+  express                        4.x     MIT            HTTP 서버
+  express-session                1.x     MIT            세션
+  multer                         2.x     MIT            멀티파트 업로드
+  pdfjs-dist                     4.x     Apache-2.0     PDF 추출·렌더(서버·클라이언트 공용 엔진)
+  @napi-rs/canvas                0.1.x   MIT            pdfjs-dist 의 선택 의존성. 서버가 PDF 를 읽을 때 불러온다.
+                                                         플랫폼별 네이티브 파일에 Skia 등이 묶여 있다(아래 절)
+  zod                            4.x     MIT            입력 검증
+  tsx (esbuild 포함)             4.x     MIT            TS 실행기(배포물의 서버를 이것으로 실행)
+  Node.js 실행 파일              22.x    MIT 등         runtime/ 에 동봉한 실행 엔진. 라이선스 전문: runtime/NODE_LICENSE.txt
+
+───────────────────────────────────────────────────────────────────────────
+런타임 의존성 (web)
+───────────────────────────────────────────────────────────────────────────
+  react, react-dom               18.x    MIT            UI 프레임워크
+  react-router-dom               7.x     MIT            라우팅
+  @tanstack/react-virtual        3.x     MIT            대용량 목록 가상화
+  @tiptap/react · starter-kit · pm · extension-*  3.x  MIT   자유형식 근거문서 편집기
+  pdfjs-dist                     4.x     Apache-2.0     PDF 뷰어
+  react-pdf-highlighter-extended 8.x     MIT            PDF 하이라이트 오버레이
+  diff                           9.x     BSD-3-Clause   버전 비교(줄 단위 차이)
+
+───────────────────────────────────────────────────────────────────────────
+빌드·개발·테스트 도구 (배포물 미포함 또는 런타임 아님)
+───────────────────────────────────────────────────────────────────────────
+  typescript                     7.x     Apache-2.0
+  vite                           8.x     MIT            web 번들러
+  @vitejs/plugin-react           6.x     MIT            web 빌드(React 변환)
+  lightningcss                   1.x     MPL-2.0        CSS 처리(vite 가 씀, 배포물 미포함)
+  pdfkit                         0.17.x  MIT            데모 PDF 생성(seed/pdf-gen, 독립 패키지)
+  vitest                         4.x     MIT            서버 단위 테스트
+  @playwright/test               1.x     Apache-2.0     E2E 테스트
+  concurrently                   10.x    MIT            개발 동시 실행
+
+───────────────────────────────────────────────────────────────────────────
+폰트 · 데모 자산
+───────────────────────────────────────────────────────────────────────────
+  Noto Sans KR (Regular/Bold)            SIL OFL 1.1    연습용 예시 PDF 안에 쓰인 글자만 포함.
+                                                         원문 라이선스: seed/fonts/OFL.txt
+                                                         배포본: server/practice/OFL.txt
+  Pretendard Variable                    SIL OFL 1.1    web/public/fonts/, 앱 화면 글꼴.
+                                                         글꼴 파일을 앱과 함께 배포하므로 외부 CDN 없이
+                                                         어느 PC에서나 같은 글꼴로 보인다.
+                                                         원문 라이선스: web/public/fonts/LICENSE-Pretendard.txt
+  pdf.js cMaps (Adobe)                   BSD-3-Clause   web/dist/pdfjs/cmaps/ 와 node_modules/pdfjs-dist/cmaps/.
+                                                         원문 라이선스: 같은 폴더의 LICENSE
+  pdf.js standard_fonts                  BSD-3-Clause (Foxit 글꼴), SIL OFL 1.1 (Liberation 글꼴)
+                                                         web/dist/pdfjs/standard_fonts/ 와 node_modules/pdfjs-dist/standard_fonts/.
+                                                         원문 라이선스: 같은 폴더의 LICENSE_FOXIT, LICENSE_LIBERATION
+  seed/demo-pdfs/**/*.pdf   자체 제작(무저작권)  가상 기관, 문항, 지침서(2026년판과 2027년 개정판). 실물 서식만 흉내 냈고 문장은 모두 지어낸 것.
+                                                 배포본의 server/practice/에는 2026년판 4부와 인용 위치만 포함.
+
+───────────────────────────────────────────────────────────────────────────
+문서 형식 공개 문서 (구형 형식 자체 구현의 참고 자료. 코드나 문서 본문은 포함하지 않음)
+───────────────────────────────────────────────────────────────────────────
+  본 제품은 한컴의 HWP 문서 파일(.hwp) 공개 문서를 참고하여 개발하였습니다.
+    한컴 'HWP·OWPML 문서 형식 공개' 페이지의 이용 조건에 따라 제품 화면(근거자료 라이브러리 아래),
+    도움말(사용 안내 끝), 설명서(README, 이 파일, docs/INSTALL.md), 소스 코드(server/src/office/legacy/hwp.ts)에
+    이 문구를 둔다. 배포 zip 에도 README, NOTICE, LICENSE 를 함께 담는다.
+  구형 Word(doc), Excel(xls)과 OLE 복합 문서는 Microsoft 공개 사양을 참고했다:
+    [MS-DOC], [MS-XLS], [MS-CFB], [MS-OLEPS], [MS-OSHARED].
+
+───────────────────────────────────────────────────────────────────────────
+@napi-rs/canvas 네이티브 파일에 묶인 구성요소(node_modules/@napi-rs/canvas-<플랫폼>/)
+───────────────────────────────────────────────────────────────────────────
+  플랫폼별 네이티브 파일(skia.<플랫폼>.node, Windows 는 ICU 데이터 icudtl.dat 도)에 다음이 정적으로 묶여 있습니다.
+  상류 패키지에는 @napi-rs/canvas 자신의 MIT 라이선스만 있어, 묶인 구성요소의 전문을 따로 모았습니다
+  (원본: packaging/licenses/canvas-native-components.txt). 파일 안의 문자열로 확인한 목록이라 빠진 것이 있을 수 있습니다.
+    Skia (BSD-3-Clause), ICU 74 (Unicode-3.0), libjpeg-turbo (IJG, BSD-3-Clause, Zlib), libpng (libpng-2.0),
+    zlib (Zlib), FreeType (FTL), HarfBuzz (MIT), Expat (MIT), libwebp (BSD-3-Clause), Brotli (MIT),
+    Wuffs (Apache-2.0), libavif (BSD-2-Clause), libaom (BSD-2-Clause)
+  파일 안의 ICC 색 프로필 자료에는 다음 저작권 문구가 있어 그대로 옮깁니다:
+    Copyright 2019 Google LLC, CC-BY-SA 3.0 Unported license(https://creativecommons.org/licenses/by-sa/3.0/legalcode)
+
+───────────────────────────────────────────────────────────────────────────
+라이선스 파일이 없는 패키지
+───────────────────────────────────────────────────────────────────────────
+  라이선스 파일 없이 package.json 에 license 만 적힌 패키지(cookie-signature, isarray, saxes 등)는
+  THIRD_PARTY_LICENSES.txt 에 그 표기와 저장소 주소를 적었습니다. 라이선스 표기가 아예 없는 패키지는 넣지 않습니다.
+
+배포 zip 에 든 제3자 구성요소의 라이선스 전문은 THIRD_PARTY_LICENSES.txt 에 모았습니다: [1] 서버(node_modules/),
+[2] 웹 화면(web/dist 번들), [3] @napi-rs/canvas 네이티브 파일에 묶인 Skia 등, [4] Node.js (runtime/NODE_LICENSE.txt).
+글꼴과 pdf.js 자료의 원문은 위에 적은 각 폴더의 LICENSE 파일에 있습니다.
